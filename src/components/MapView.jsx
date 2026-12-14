@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 
 // markers: [{ id, lat, lng, kind: 'stop'|'place'|'stay', label, level, planned }]
-export default function MapView({ markers, route, onMarker, focusId, fitKey, className = '' }) {
+export default function MapView({ markers, route, onMarker, focusId, fitKey, padBottom = 40, className = '' }) {
   const box = useRef(null);
   const map = useRef(null);
   const layer = useRef(null);
@@ -40,9 +40,9 @@ export default function MapView({ markers, route, onMarker, focusId, fitKey, cla
       refs.current[p.id] = mk;
     }
     if (pts.length === 1) m.setView([pts[0].lat, pts[0].lng], 15);
-    else if (pts.length) m.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])), { padding: [40, 40], maxZoom: 15 });
+    else if (pts.length) m.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])), { paddingTopLeft: [30, 80], paddingBottomRight: [30, padBottom], maxZoom: 15 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, markers.length, JSON.stringify(markers.map(m => [m.id, m.label, m.planned]))]);
+  }, [fitKey, padBottom, markers.length, JSON.stringify(markers.map(m => [m.id, m.label, m.planned]))]);
 
   useEffect(() => {
     const mk = refs.current[focusId];

@@ -38,7 +38,7 @@ export default function EventSheet({ initial, onClose }) {
 
   const linkedPlace = getPlace(ev.place_id);
   return (
-    <Sheet title={isNew ? '일정 추가하기' : '일정 수정'} onClose={onClose}
+    <Sheet title={isNew ? '일정 추가하기' : '일정 수정'} onClose={onClose} onSave={save}
       footer={
         <div className="sw">
           <button className="ok" onClick={save} aria-label="저장"><Icon.check /></button>

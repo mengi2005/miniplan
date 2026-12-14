@@ -43,7 +43,7 @@ export default function BookingEdit({ initial, onClose, onDeleted }) {
   }
 
   return (
-    <Sheet title={isNew ? '예약 올리기' : '예약 수정'} onClose={onClose}
+    <Sheet title={isNew ? '예약 올리기' : '예약 수정'} onClose={onClose} onSave={save} saving={busy}
       footer={<div className="btns pad"><button className="btn p" disabled={busy} onClick={save}><Icon.check />{busy ? '올리는 중…' : '저장'}</button></div>}>
       <div className="box">
         <Field label="파일">

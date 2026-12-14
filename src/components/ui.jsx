@@ -1,28 +1,33 @@
+import { createPortal } from 'react-dom';
 import { Icon } from './Icons';
 import { useStore } from '../lib/store';
 
-export function Sheet({ title, onClose, children, footer }) {
-  return (
+// 시트와 상세 화면은 body에 바로 붙여서 지도·탭바 뒤로 숨지 않게 합니다.
+export function Sheet({ title, onClose, children, footer, onSave, saveLabel = '저장', saving }) {
+  return createPortal(
     <div className="sheet-wrap" onClick={onClose}>
       <div className="sheet" onClick={e => e.stopPropagation()}>
         <div className="grab" />
         <div className="sheethead">
           <button className="x" onClick={onClose} aria-label="닫기"><Icon.close /></button>
           <h3>{title}</h3>
+          {onSave && <button className="headsave" disabled={saving} onClick={onSave}>{saving ? '저장 중…' : saveLabel}</button>}
         </div>
         <div className="sheet-body">{children}</div>
         {footer}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 export function Page({ onBack, children, className = '' }) {
-  return (
+  return createPortal(
     <div className={`page ${className}`}>
       {onBack && <button className="back" onClick={onBack} aria-label="뒤로"><Icon.left /></button>}
       {children}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

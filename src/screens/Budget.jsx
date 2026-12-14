@@ -144,11 +144,11 @@ function ExpenseSheet({ initial, onClose }) {
     onClose();
   }
   return (
-    <Sheet title={isNew ? '지출 기록' : '지출 수정'} onClose={onClose}
+    <Sheet title={isNew ? '지출 기록' : '지출 수정'} onClose={onClose} onSave={save}
       footer={<div className="btns pad"><button className="btn p" onClick={save}><Icon.check />저장</button></div>}>
       <div className="box">
         <Field label="금액">
-          <input className="big" inputMode="decimal" value={e.amount} onChange={x => set({ amount: x.target.value.replace(/[^\d.]/g, '') })} placeholder="0" />
+          <input className="big" inputMode="decimal" value={e.amount === '' ? '' : Number(String(e.amount).replace(/,/g, '')).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + (String(e.amount).endsWith('.') ? '.' : '')} onChange={x => set({ amount: x.target.value.replace(/[^\d.]/g, '') })} placeholder="0" />
           <select value={e.currency} onChange={x => set({ currency: x.target.value })}>{CURRENCIES.map(c => <option key={c}>{c}</option>)}</select>
         </Field>
         <div className="row muted">원화 약 {won(Number(e.amount || 0) * B.rate(e.currency))}원</div>

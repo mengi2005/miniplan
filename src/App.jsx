@@ -82,7 +82,7 @@ function Shell() {
 export default function App() {
   const [ready, setReady] = useState(() => {
     initKeyFromUrl();
-    return Boolean(getMe()) && (Boolean(getKey()) || import.meta.env.DEV);
+    return import.meta.env.DEV || (Boolean(getMe()) && Boolean(getKey()));
   });
   if (!ready) return <Welcome needKey={!getKey() && !import.meta.env.DEV} onDone={() => setReady(true)} />;
   return <StoreProvider><Shell /></StoreProvider>;

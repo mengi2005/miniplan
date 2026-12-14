@@ -44,7 +44,7 @@ export default function PlaceEdit({ initial, onClose, onDeleted }) {
   }
 
   return (
-    <Sheet title={isNew ? '장소 추가' : '장소 수정'} onClose={onClose}
+    <Sheet title={isNew ? '장소 추가' : '장소 수정'} onClose={onClose} onSave={save}
       footer={<div className="btns pad"><button className="btn p" onClick={save}><Icon.check />저장</button></div>}>
       <div className="box">
         <Field label="이름"><input value={p.name} onChange={e => set({ name: e.target.value })} placeholder="예: 루브르 박물관" /></Field>
