@@ -15,6 +15,7 @@ export default function Places() {
   const [city, setCity] = useState(() => stayFor(date)?.city || '전체');
   const [imp, setImp] = useState(0);
   const [only, setOnly] = useState('all');
+  const [resv, setResv] = useState('all');
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null);
 
@@ -23,6 +24,7 @@ export default function Places() {
     .filter(p => city === '전체' || p.city === city)
     .filter(p => p.importance >= imp)
     .filter(p => only === 'all' || (only === 'unplanned' ? !planned.has(p.id) : planned.has(p.id)))
+    .filter(p => resv === 'all' || p.reservation === resv)
     .filter(p => !q || `${p.name} ${p.name_en || ''} ${p.kind || ''} ${p.description} ${p.zone}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => zoneRank(a.zone) - zoneRank(b.zone) || ((a.zone || '') < (b.zone || '') ? -1 : (a.zone || '') > (b.zone || '') ? 1 : 0) || b.importance - a.importance);
 
@@ -39,6 +41,7 @@ export default function Places() {
       <Chips items={['전체', ...cities]} value={city} onChange={setCity} dark />
       <Chips items={[[0, '중요도 전체'], [3, '★★★ 필수'], [2, '★★ 이상']]} value={imp} onChange={setImp} />
       <Chips items={[['all', '전부'], ['unplanned', '일정에 없음'], ['planned', '일정에 있음']]} value={only} onChange={setOnly} />
+      <Chips items={[['all', '예약 전체'], ...['예약 필요', '예약 완료'].map(r => [r, `${r} ${inCity.filter(p => p.reservation === r).length}`])]} value={resv} onChange={setResv} />
       <div className="list">
         {list.length === 0 && <Empty>조건에 맞는 장소가 없어요</Empty>}
         {list.map(p => (
