@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { useNav } from '../App';
 import { Chips, Stars, Fab, Empty } from '../components/ui';
-import { fmtDuration } from '../lib/time';
+import { fmtDuration, fmtShortW, fromMin } from '../lib/time';
 import PlaceEdit from './PlaceEdit';
 
 // 구역 A~G 먼저, 기타·교통은 맨 뒤
@@ -19,7 +19,14 @@ export default function Places() {
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null);
 
-  const planned = useMemo(() => new Set(data.events.map(e => e.place_id).filter(Boolean)), [data.events]);
+  // 장소별 일정 (날짜·시간 순)
+  const evsOf = useMemo(() => {
+    const m = new Map();
+    for (const e of data.events) if (e.place_id) { if (!m.has(e.place_id)) m.set(e.place_id, []); m.get(e.place_id).push(e); }
+    for (const l of m.values()) l.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start_min - b.start_min));
+    return m;
+  }, [data.events]);
+  const planned = evsOf;
   const list = data.places
     .filter(p => city === '전체' || p.city === city)
     .filter(p => p.importance >= imp)
@@ -59,7 +66,7 @@ export default function Places() {
               {p.price && <span>{p.price}</span>}
               {p.hours && <span>{p.hours}</span>}
               {p.reservation && <span className={p.reservation === '예약 완료' ? 'done' : p.reservation === '예약 필요' ? 'need' : ''}>{p.reservation}</span>}
-              {planned.has(p.id) && <span className="done">일정에 있음</span>}
+              {(evsOf.get(p.id) || []).map(e => <span key={e.id} className="when">{fmtShortW(e.date)} {fromMin(e.start_min)} ~ {fromMin(e.end_min)}</span>)}
             </div>
           </button>
         ))}
