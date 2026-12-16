@@ -288,6 +288,19 @@ svg { width: 22px; height: 22px; flex: none; }
 .catrow .l span { font-weight: 500; color: var(--muted); font-size: 13px; }
 .mbar { height: 7px; background: var(--cell); border-radius: 4px; margin-top: 7px; overflow: hidden; }
 .mbar i { display: block; height: 100%; border-radius: 4px; }
+.seg2 button { white-space: nowrap; }
+.hero.food { background: linear-gradient(135deg, #2FA58A, #3FB6C9); }
+.foodrow .l { width: 100%; text-align: left; align-items: center; }
+.foodrow .l .fc { display: flex; align-items: center; gap: 6px; color: var(--navy); font-weight: 700; font-size: 14px; }
+.cattitle .right { float: right; font-size: 12px; font-weight: 500; }
+.foodrow .fc em { font-style: normal; font-size: 11px; color: #fff; background: var(--blue); border-radius: 6px; padding: 1px 6px; }
+.foodrow .fc small { font-size: 12px; color: var(--muted); font-weight: 500; }
+.foodrow .l span.left { color: #1D8A63; font-weight: 700; }
+.foodrow .l span.over { color: #E5484D; font-weight: 700; }
+.foodrow .fsub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.foodrow.now { background: #F3F8FF; margin: 0 -10px; padding: 8px 10px; border-radius: 10px; }
+.foodrow .flist { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.foodrow .flist .xrow { background: var(--cell); }
 .xrow { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 14px; padding: 12px 14px; text-align: left; width: 100%; gap: 10px; }
 .xl, .xr { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .xr { align-items: flex-end; flex: none; }
