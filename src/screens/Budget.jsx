@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLiveRates, liveRate, refreshLiveRates, fmtUpdated } from '../lib/rates';
 import { useStore } from '../lib/store';
 import { useNav } from '../App';
 import { Sheet, Field, Fab, Chips, Empty, Edited } from '../components/ui';
@@ -12,9 +13,15 @@ const DEFAULT = { total: 20000000, targets: {}, rates: { KRW: 1 }, cityDays: {},
 export function useBudget() {
   const { data, setting, stayFor, days } = useStore();
   const cfg = { ...DEFAULT, ...(setting('budget') || {}) };
+  const live = useLiveRates();
   return useMemo(() => {
     const rate = c => (c && c !== 'KRW' ? Number(cfg.rates[c]) || 0 : 1);
-    const krw = e => Number(e.amount || 0) * rate(e.currency);
+    // 새로 적는 지출의 기본 환율: 최신 환율(자동) → 없으면 설정 환율
+    const nowRate = c => (c && c !== 'KRW' ? liveRate(live, c) || rate(c) : 1);
+    const liveAt = fmtUpdated(live);
+    // 지출마다 적을 때의 환율을 같이 저장 → 나중에 환율이 바뀌어도 이미 쓴 돈은 그대로
+    const rateOf = e => (!e.currency || e.currency === 'KRW' ? 1 : Number(e.rate) || rate(e.currency));
+    const krw = e => Number(e.amount || 0) * rateOf(e);
     const ex = data.expenses;
     const spent = ex.reduce((s, e) => s + krw(e), 0);
     const named = EXPENSE_CATS.filter(c => c !== '기타');
@@ -26,8 +33,8 @@ export function useBudget() {
     const foodSpent = city => ex.filter(e => e.city === city && e.category === '식비').reduce((s, e) => s + krw(e), 0);
     const cityOf = d => stayFor(d)?.key;
     const today = days.includes(todayIso()) ? todayIso() : days[0];
-    return { cfg, rate, krw, spent, targets, byCat, foodBudget, foodSpent, cityOf, today };
-  }, [data.expenses, JSON.stringify(cfg), days]);
+    return { cfg, rate, nowRate, liveAt, rateOf, krw, spent, targets, byCat, foodBudget, foodSpent, cityOf, today };
+  }, [data.expenses, JSON.stringify(cfg), days, live]);
 }
 
 export default function Budget() {
@@ -97,7 +104,7 @@ function Food() {
                   {r.list.map(e => (
                     <button key={e.id} className="xrow" onClick={() => setEditing(e)}>
                       <span className="xl"><b>{e.item || '식비'}</b><small>{e.spent_on || ''}{e.payer ? ` · ${e.payer}` : ''}</small></span>
-                      <span className="xr"><b>{won(B.krw(e))}원</b>{e.currency && e.currency !== 'KRW' && <small>{e.currency} {Number(e.amount).toLocaleString()}</small>}</span>
+                      <span className="xr"><b>{won(B.krw(e))}원</b>{e.currency && e.currency !== 'KRW' && <small>{e.currency} {Number(e.amount).toLocaleString()} · {Number(B.rateOf(e)).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}</small>}</span>
                     </button>
                   ))}
                   <button className="btn s" onClick={() => setEditing({ city: r.c, category: '식비' })}>+ {r.c} 식비 기록</button>
@@ -170,8 +177,8 @@ function ExpenseList() {
     .sort((a, b) => (b.spent_on || '').localeCompare(a.spent_on || '') || (b.updated_at || '').localeCompare(a.updated_at || ''));
 
   function exportCsv() {
-    const head = ['도시', '항목', '분류', '통화', '금액', '결제자', '정산', '메모', '날짜', '원화'];
-    const rows = data.expenses.map(e => [e.city, e.item, e.category, e.currency, e.amount, e.payer, e.settled ? '정산완료' : '', e.memo, e.spent_on || '', Math.round(B.krw(e))]);
+    const head = ['도시', '항목', '분류', '통화', '금액', '환율', '결제자', '정산', '메모', '날짜', '원화'];
+    const rows = data.expenses.map(e => [e.city, e.item, e.category, e.currency, e.amount, B.rateOf(e), e.payer, e.settled ? '정산완료' : '', e.memo, e.spent_on || '', Math.round(B.krw(e))]);
     const csv = '﻿' + [head, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -187,7 +194,7 @@ function ExpenseList() {
         {list.map(e => (
           <button key={e.id} className="xrow" onClick={() => setEditing(e)}>
             <span className="xl"><b>{e.item || e.category}</b><small>{e.booking_id && <em className="badge">예약</em>}{e.city} · {e.category} · {e.payer || '결제자 없음'}{e.settled ? ' · 정산완료' : ''}</small></span>
-            <span className="xr"><b>{won(B.krw(e))}원</b>{e.currency && e.currency !== 'KRW' && <small>{e.currency} {Number(e.amount).toLocaleString()}</small>}</span>
+            <span className="xr"><b>{won(B.krw(e))}원</b>{e.currency && e.currency !== 'KRW' && <small>{e.currency} {Number(e.amount).toLocaleString()} · {Number(B.rateOf(e)).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}</small>}</span>
           </button>
         ))}
         <button className="btn s" onClick={exportCsv}>엑셀(CSV)로 내보내기</button>
@@ -205,9 +212,16 @@ function ExpenseSheet({ initial, onClose }) {
   const isNew = !initial.id;
   const [e, setE] = useState(() => ({ city: '공통', item: '', category: '기타', currency: 'EUR', amount: '', payer: '', settled: false, memo: '', spent_on: todayIso(), ...initial }));
   const set = p => setE(v => ({ ...v, ...p }));
+  // 환율: 이 지출에 고정 (처음엔 최신 환율, 카드·출금 환율로 고칠 수 있음)
+  // 예전에 적은(환율 없는) 지출은 설정 환율 그대로 보여 줌 → 열었다 저장해도 금액이 바뀌지 않게
+  const [rate, setRate] = useState(() => (initial.rate != null ? String(initial.rate) : String((initial.id ? B.rate : B.nowRate)(initial.currency || e.currency) || '')));
+  const [touched, setTouched] = useState(initial.rate != null || Boolean(initial.id));
+  const foreign = e.currency && e.currency !== 'KRW';
+  useEffect(() => { if (!touched) setRate(String(B.nowRate(e.currency) || '')); }, [B.liveAt]);
   function save() {
     if (!Number(e.amount)) { notify('금액을 입력해 주세요'); return; }
-    upsert('expenses', { ...e, id: e.id || uid(), amount: Number(e.amount) });
+    if (foreign && !Number(rate)) { notify('환율을 입력해 주세요'); return; }
+    upsert('expenses', { ...e, id: e.id || uid(), amount: Number(e.amount), rate: foreign ? Number(rate) : null });
     onClose();
   }
   return (
@@ -216,9 +230,11 @@ function ExpenseSheet({ initial, onClose }) {
       <div className="box">
         <Field label="금액">
           <input className="big" inputMode="decimal" value={e.amount === '' ? '' : Number(String(e.amount).replace(/,/g, '')).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + (String(e.amount).endsWith('.') ? '.' : '')} onChange={x => set({ amount: x.target.value.replace(/[^\d.]/g, '') })} placeholder="0" />
-          <select value={e.currency} onChange={x => set({ currency: x.target.value })}>{CURRENCIES.map(c => <option key={c}>{c}</option>)}</select>
+          <select value={e.currency} onChange={x => { set({ currency: x.target.value }); setRate(String(B.nowRate(x.target.value) || '')); setTouched(false); }}>{CURRENCIES.map(c => <option key={c}>{c}</option>)}</select>
         </Field>
-        <div className="row muted">원화 약 {won(Number(e.amount || 0) * B.rate(e.currency))}원</div>
+        {foreign && <Field label="환율"><input inputMode="decimal" value={rate} onChange={x => { setRate(x.target.value.replace(/[^\d.]/g, '')); setTouched(true); }} placeholder="1단위당 원" /></Field>}
+        {foreign && !touched && B.liveAt && <div className="row muted small">최신 환율 자동 적용 · {B.liveAt}</div>}
+        <div className="row muted">원화 {won(Number(e.amount || 0) * (foreign ? Number(rate) || 0 : 1))}원{foreign ? ' · 이 지출은 이 환율로 고정돼요. 카드·출금 환율이 다르면 고쳐 주세요' : ''}</div>
       </div>
       {e.booking_id && <p className="muted pad small">예약 "{e.item}"에서 자동으로 만든 기록이에요. 금액·통화·결제자는 예약에서 고치면 여기에도 반영돼요. (정산완료·메모는 여기서 고쳐도 돼요)</p>}
       <div className="box"><div className="row wrap">{EXPENSE_CATS.map(c => <button key={c} className={`chip ${e.category === c ? 'on' : ''}`} onClick={() => set({ category: c })}>{c}</button>)}</div></div>
@@ -267,9 +283,21 @@ function Settle() {
 }
 
 function BudgetSettings() {
-  const { saveSetting, notify } = useStore();
+  const { saveSetting, notify, data, upsert } = useStore();
   const B = useBudget();
   const [cfg, setCfg] = useState(() => JSON.parse(JSON.stringify(B.cfg)));
+  const [loading, setLoading] = useState(false);
+  const unlocked = data.expenses.filter(x => x.currency && x.currency !== 'KRW' && !Number(x.rate) && B.rate(x.currency));
+  async function loadRates() {
+    setLoading(true);
+    try {
+      const st = await refreshLiveRates(true);
+      const got = Object.fromEntries(CURRENCIES.filter(c => c !== 'KRW').map(c => [c, liveRate(st, c)]).filter(([, v]) => v));
+      setCfg(c => ({ ...c, rates: { ...c.rates, ...got } }));
+      notify('최신 환율을 불러왔어요. 저장을 눌러 주세요');
+    } catch { notify('환율을 불러오지 못했어요'); }
+    setLoading(false);
+  }
   const named = EXPENSE_CATS.filter(c => c !== '기타');
   const etc = cfg.total - named.reduce((s, c) => s + Number(cfg.targets[c] || 0), 0);
   const num = v => Number(String(v).replace(/[^\d.]/g, '')) || 0;
@@ -283,10 +311,12 @@ function BudgetSettings() {
         <div className="row muted">기타·예비비 {won(etc)}원 (총 목표에서 나머지)</div>
       </div>
       <div className="box">
-        <div className="row"><b>환율 (1단위당 원)</b></div>
+        <div className="row"><b>환율 (1단위당 원)</b><button className="chip right" onClick={loadRates} disabled={loading}>{loading ? '불러오는 중…' : '최신 환율 불러오기'}</button></div>
         {CURRENCIES.filter(c => c !== 'KRW').map(c => (
           <Field key={c} label={c}><input inputMode="decimal" value={cfg.rates[c] ?? ''} onChange={e => setCfg({ ...cfg, rates: { ...cfg.rates, [c]: e.target.value } })} /></Field>
         ))}
+        <div className="row muted small">새 지출에는 10분마다 자동으로 받아 오는 최신 환율이 들어가요{B.liveAt ? ` (${B.liveAt})` : ''}. 인터넷이 없을 땐 여기 환율을 써요. 이미 적은 지출은 적을 때 환율 그대로라 결산이 바뀌지 않아요.</div>
+        {unlocked.length > 0 && <div className="row"><span className="muted small">환율이 고정되지 않은 예전 지출 {unlocked.length}건</span><button className="chip right" onClick={() => { if (confirm(`예전 지출 ${unlocked.length}건에 지금 저장된 환율을 고정할까요?`)) { unlocked.forEach(x => upsert('expenses', { ...x, rate: B.rate(x.currency) })); notify('환율을 고정했어요'); } }}>지금 환율로 고정</button></div>}
       </div>
       <div className="box">
         <div className="row"><b>도시별 머무는 일수</b><span className="muted right">식비 예산 나누기용</span></div>

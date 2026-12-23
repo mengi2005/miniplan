@@ -4,6 +4,7 @@ import { StoreProvider, useStore, getMe } from './lib/store';
 import { Icon } from './components/Icons';
 import { Toast } from './components/ui';
 import Welcome from './screens/Welcome';
+import { useLiveRates } from './lib/rates';
 import Schedule from './screens/Schedule';
 import MapScreen from './screens/MapScreen';
 import Places from './screens/Places';
@@ -25,6 +26,7 @@ export const useNav = () => useContext(NavCtx);
 
 function Shell() {
   const { days, online, pending, remote } = useStore();
+  useLiveRates(); // 앱을 켜 둔 동안 10분마다 최신 환율을 받아 둠
   const [tab, setTab] = useState(() => new URLSearchParams(location.search).get('tab') || sessionStorage.getItem('tab') || 'schedule');
   const [overlays, setOverlays] = useState([]);
   const [date, setDate] = useState(() => {

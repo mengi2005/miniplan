@@ -49,7 +49,7 @@ export default function BookingEdit({ initial, onClose, onDeleted }) {
         expense_id = expense_id || uid();
         const key = stayFor(b.date)?.key;
         const city = old?.city || (key && B.cfg.cities.includes(key) ? key : '공통');
-        upsert('expenses', { settled: false, memo: '', ...(old || {}), id: expense_id, booking_id: id, item: b.title.trim(), category: EXP_CAT[b.category] || '기타', currency: b.currency, amount, payer: b.payer, city, spent_on: old?.spent_on || b.date || todayIso() });
+        upsert('expenses', { settled: false, memo: '', ...(old || {}), id: expense_id, booking_id: id, item: b.title.trim(), category: EXP_CAT[b.category] || '기타', currency: b.currency, amount, rate: b.currency === 'KRW' ? null : (old && old.currency === b.currency && Number(old.rate)) || B.nowRate(b.currency), payer: b.payer, city, spent_on: old?.spent_on || b.date || todayIso() });
       } else if (old) { remove('expenses', old.id); expense_id = null; }
       upsert('bookings', { ...b, ...fileInfo, id, title: b.title.trim(), amount: amount || legacy || '', expense_id });
       onClose();
@@ -108,7 +108,7 @@ export default function BookingEdit({ initial, onClose, onDeleted }) {
             onChange={e => set({ amount: e.target.value.replace(/[^\d.]/g, '') })} placeholder="0" />
           <select value={b.currency} onChange={e => set({ currency: e.target.value })}>{[...new Set([...CURRENCIES, b.currency])].map(c => <option key={c}>{c}</option>)}</select>
         </Field>
-        {num(b.amount) > 0 && b.currency !== 'KRW' && <div className="row muted small">원화 약 {won(num(b.amount) * B.rate(b.currency))}원</div>}
+        {num(b.amount) > 0 && b.currency !== 'KRW' && <div className="row muted small">원화 약 {won(num(b.amount) * B.nowRate(b.currency))}원 (최신 환율 {B.nowRate(b.currency)} · 저장하면 지출에 고정)</div>}
         <Field label="결제">
           <span className="row-inline">{people.map(p => <button key={p} className={`chip ${b.payer === p ? 'on' : ''}`} onClick={() => set({ payer: b.payer === p ? '' : p })}>{p}</button>)}</span>
         </Field>
