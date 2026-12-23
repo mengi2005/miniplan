@@ -288,7 +288,7 @@ svg { width: 22px; height: 22px; flex: none; }
 .catrow .l span { font-weight: 500; color: var(--muted); font-size: 13px; }
 .mbar { height: 7px; background: var(--cell); border-radius: 4px; margin-top: 7px; overflow: hidden; }
 .mbar i { display: block; height: 100%; border-radius: 4px; }
-.seg2 button { white-space: nowrap; }
+.seg2 button { white-space: nowrap; letter-spacing: -.3px; padding-left: 2px; padding-right: 2px; }
 .hero.food { background: linear-gradient(135deg, #2FA58A, #3FB6C9); }
 .foodrow .l { width: 100%; text-align: left; align-items: center; }
 .foodrow .l .fc { display: flex; align-items: center; gap: 6px; color: var(--navy); font-weight: 700; font-size: 14px; }
