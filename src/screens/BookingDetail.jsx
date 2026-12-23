@@ -43,7 +43,7 @@ export default function BookingDetail({ id }) {
         <span className="zone">{b.category}{b.date ? ` · ${fmtShortW(b.date)}` : ''}</span>
         <h2>{b.title}</h2>
         <div className="info2">
-          {[['내용', b.detail], ['예약번호', b.ref_no], ['금액', b.amount], ['메모', b.memo], ['파일', b.file_name]].filter(r => r[1]).map(([k, v]) => (
+          {[['내용', b.detail], ['예약번호', b.ref_no], ['금액', typeof b.amount === 'number' ? `${b.currency && b.currency !== 'KRW' ? `${b.currency} ` : ''}${b.amount.toLocaleString('ko-KR')}${!b.currency || b.currency === 'KRW' ? '원' : ''}${b.payer ? ` · ${b.payer} 결제` : ''}${b.expense_id ? ' · 지출에 기록됨' : ''}` : b.amount], ['메모', b.memo], ['파일', b.file_name]].filter(r => r[1]).map(([k, v]) => (
             <div key={k} className="irow"><span className="k">{k}</span><span className="v">{v}</span></div>
           ))}
           {evs.map(e => (

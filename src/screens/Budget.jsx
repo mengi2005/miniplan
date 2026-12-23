@@ -186,7 +186,7 @@ function ExpenseList() {
         {list.length === 0 && <Empty>지출 기록이 없어요</Empty>}
         {list.map(e => (
           <button key={e.id} className="xrow" onClick={() => setEditing(e)}>
-            <span className="xl"><b>{e.item || e.category}</b><small>{e.city} · {e.category} · {e.payer || '결제자 없음'}{e.settled ? ' · 정산완료' : ''}</small></span>
+            <span className="xl"><b>{e.item || e.category}</b><small>{e.booking_id && <em className="badge">예약</em>}{e.city} · {e.category} · {e.payer || '결제자 없음'}{e.settled ? ' · 정산완료' : ''}</small></span>
             <span className="xr"><b>{won(B.krw(e))}원</b>{e.currency && e.currency !== 'KRW' && <small>{e.currency} {Number(e.amount).toLocaleString()}</small>}</span>
           </button>
         ))}
@@ -220,6 +220,7 @@ function ExpenseSheet({ initial, onClose }) {
         </Field>
         <div className="row muted">원화 약 {won(Number(e.amount || 0) * B.rate(e.currency))}원</div>
       </div>
+      {e.booking_id && <p className="muted pad small">예약 "{e.item}"에서 자동으로 만든 기록이에요. 금액·통화·결제자는 예약에서 고치면 여기에도 반영돼요. (정산완료·메모는 여기서 고쳐도 돼요)</p>}
       <div className="box"><div className="row wrap">{EXPENSE_CATS.map(c => <button key={c} className={`chip ${e.category === c ? 'on' : ''}`} onClick={() => set({ category: c })}>{c}</button>)}</div></div>
       <div className="box">
         <Field label="항목"><input value={e.item} onChange={x => set({ item: x.target.value })} placeholder="예: 점심 Paul" /></Field>
